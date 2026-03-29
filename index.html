@@ -84,17 +84,15 @@
       border: 1px solid transparent;
       border-radius: 12px;
       padding: 10px 12px;
-      cursor: pointer;
       transition: all 0.18s ease;
       display: flex;
       justify-content: space-between;
       align-items: center;
     }
 
-    .contact:hover, .contact.active {
+    .contact.active {
       border-color: rgba(108, 123, 255, 0.5);
       background: rgba(108, 123, 255, 0.12);
-      transform: translateY(-1px);
     }
 
     .contact small { color: var(--muted); }
@@ -111,12 +109,14 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 12px;
       background: rgba(13, 19, 37, 0.55);
     }
 
     .status {
       color: #87ffa8;
       font-size: 0.9rem;
+      white-space: nowrap;
     }
 
     .messages {
@@ -134,6 +134,13 @@
       line-height: 1.4;
       font-size: 0.96rem;
       animation: pop 140ms ease;
+    }
+
+    .meta {
+      display: block;
+      font-size: 0.74rem;
+      margin-top: 4px;
+      opacity: 0.7;
     }
 
     .msg.other {
@@ -187,6 +194,15 @@
       filter: brightness(1.08);
     }
 
+    .system {
+      justify-self: center;
+      color: var(--muted);
+      font-size: 0.84rem;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+    }
+
     @keyframes pop {
       from { transform: translateY(4px); opacity: 0; }
       to { transform: translateY(0); opacity: 1; }
@@ -209,27 +225,21 @@
     <aside class="sidebar">
       <div class="brand"><span class="dot"></span>FriendChat</div>
       <div class="contacts">
-        <div class="contact active"><span>Alex</span><small>2m</small></div>
-        <div class="contact"><span>Design Team</span><small>1h</small></div>
-        <div class="contact"><span>Sam</span><small>3h</small></div>
-        <div class="contact"><span>Project Alpha</span><small>1d</small></div>
+        <div class="contact active"><span id="youLabel">You</span><small id="presence">Connecting…</small></div>
+        <div class="contact"><span>Global Room</span><small>Live</small></div>
       </div>
     </aside>
 
     <main class="main">
       <header class="header">
         <div>
-          <strong>Alex</strong><br />
-          <small style="color: var(--muted);">Product discussion</small>
+          <strong>Global Room</strong><br />
+          <small style="color: var(--muted);">Real-time chat</small>
         </div>
-        <span class="status">● Online</span>
+        <span class="status" id="socketState">● Connecting...</span>
       </header>
 
-      <div class="messages" id="messages">
-        <div class="msg other">Hey! Could you share the latest mockup?</div>
-        <div class="msg self">Sure — sending it over now. Give me one minute.</div>
-        <div class="msg other">Perfect, thanks 🙌</div>
-      </div>
+      <div class="messages" id="messages"></div>
 
       <form class="composer" id="composer">
         <input id="messageInput" type="text" placeholder="Write a message…" autocomplete="off" required />
@@ -242,17 +252,83 @@
     const form = document.getElementById('composer');
     const input = document.getElementById('messageInput');
     const messages = document.getElementById('messages');
+    const socketState = document.getElementById('socketState');
+    const presence = document.getElementById('presence');
+    const youLabel = document.getElementById('youLabel');
+
+    const username = prompt('Choose a display name:')?.trim() || `Guest-${Math.floor(Math.random() * 900 + 100)}`;
+    youLabel.textContent = username;
+
+    const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
+    const socket = new WebSocket(`${protocol}://${window.location.host}`);
+
+    function timeString(date = new Date()) {
+      return new Intl.DateTimeFormat([], { hour: '2-digit', minute: '2-digit' }).format(date);
+    }
+
+    function addSystem(text) {
+      const el = document.createElement('div');
+      el.className = 'system';
+      el.textContent = text;
+      messages.appendChild(el);
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    function addMessage({ username: sender, text, timestamp, isSelf }) {
+      const bubble = document.createElement('div');
+      bubble.className = `msg ${isSelf ? 'self' : 'other'}`;
+      bubble.textContent = text;
+
+      const meta = document.createElement('span');
+      meta.className = 'meta';
+      meta.textContent = `${isSelf ? 'You' : sender} • ${timestamp || timeString()}`;
+      bubble.appendChild(meta);
+
+      messages.appendChild(bubble);
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    socket.addEventListener('open', () => {
+      socketState.textContent = '● Connected';
+      presence.textContent = 'Online';
+      socket.send(JSON.stringify({ type: 'join', username }));
+      addSystem('Connected to room');
+    });
+
+    socket.addEventListener('close', () => {
+      socketState.textContent = '● Disconnected';
+      presence.textContent = 'Offline';
+      addSystem('Disconnected from server');
+    });
+
+    socket.addEventListener('message', (event) => {
+      const data = JSON.parse(event.data);
+
+      if (data.type === 'system') {
+        addSystem(data.text);
+        return;
+      }
+
+      if (data.type === 'chat') {
+        addMessage({
+          username: data.username,
+          text: data.text,
+          timestamp: data.timestamp,
+          isSelf: data.clientId === socket.clientId
+        });
+      }
+
+      if (data.type === 'welcome') {
+        socket.clientId = data.clientId;
+      }
+    });
 
     form.addEventListener('submit', (event) => {
       event.preventDefault();
       const text = input.value.trim();
-      if (!text) return;
+      if (!text || socket.readyState !== WebSocket.OPEN) return;
 
-      const bubble = document.createElement('div');
-      bubble.className = 'msg self';
-      bubble.textContent = text;
-      messages.appendChild(bubble);
-      messages.scrollTop = messages.scrollHeight;
+      socket.send(JSON.stringify({ type: 'chat', text }));
       input.value = '';
     });
   </script>
