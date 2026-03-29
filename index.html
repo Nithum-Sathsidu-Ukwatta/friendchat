@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FriendChat</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: rgba(18, 24, 45, 0.8);
+      --panel-border: rgba(255, 255, 255, 0.12);
+      --text: #e7ebff;
+      --muted: #9aa7d8;
+      --accent: #6c7bff;
+      --accent-2: #34d0ff;
+      --bubble-self: #5f6fff;
+      --bubble-other: #1f2747;
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(1200px 600px at 10% -20%, #253068 0%, transparent 55%),
+        radial-gradient(900px 500px at 100% 0%, #17305f 0%, transparent 50%),
+        var(--bg);
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    .chat-app {
+      width: min(960px, 100%);
+      height: min(700px, 90vh);
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      overflow: hidden;
+      border-radius: 20px;
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(8px);
+    }
+
+    .sidebar {
+      border-right: 1px solid var(--panel-border);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      background: rgba(9, 14, 30, 0.6);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 0 16px rgba(108, 123, 255, 0.8);
+    }
+
+    .contacts {
+      display: grid;
+      gap: 10px;
+      overflow: auto;
+      padding-right: 2px;
+    }
+
+    .contact {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid transparent;
+      border-radius: 12px;
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .contact:hover, .contact.active {
+      border-color: rgba(108, 123, 255, 0.5);
+      background: rgba(108, 123, 255, 0.12);
+      transform: translateY(-1px);
+    }
+
+    .contact small { color: var(--muted); }
+
+    .main {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      min-width: 0;
+    }
+
+    .header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--panel-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(13, 19, 37, 0.55);
+    }
+
+    .status {
+      color: #87ffa8;
+      font-size: 0.9rem;
+    }
+
+    .messages {
+      padding: 18px 20px;
+      overflow: auto;
+      display: grid;
+      gap: 12px;
+      align-content: start;
+    }
+
+    .msg {
+      max-width: min(75%, 550px);
+      padding: 10px 14px;
+      border-radius: 14px;
+      line-height: 1.4;
+      font-size: 0.96rem;
+      animation: pop 140ms ease;
+    }
+
+    .msg.other {
+      justify-self: start;
+      background: var(--bubble-other);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .msg.self {
+      justify-self: end;
+      background: linear-gradient(135deg, var(--bubble-self), #4f9eff);
+      color: white;
+    }
+
+    .composer {
+      border-top: 1px solid var(--panel-border);
+      display: flex;
+      gap: 10px;
+      padding: 14px;
+      background: rgba(13, 19, 37, 0.55);
+    }
+
+    .composer input {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 12px 14px;
+      outline: none;
+    }
+
+    .composer input:focus {
+      border-color: rgba(108, 123, 255, 0.8);
+      box-shadow: 0 0 0 3px rgba(108, 123, 255, 0.2);
+    }
+
+    .composer button {
+      border: 0;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-weight: 600;
+      color: white;
+      background: linear-gradient(135deg, var(--accent), #5b9dff);
+      cursor: pointer;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+
+    .composer button:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.08);
+    }
+
+    @keyframes pop {
+      from { transform: translateY(4px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    @media (max-width: 860px) {
+      .chat-app {
+        grid-template-columns: 1fr;
+        height: min(780px, 94vh);
+      }
+
+      .sidebar {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <section class="chat-app" aria-label="FriendChat interface">
+    <aside class="sidebar">
+      <div class="brand"><span class="dot"></span>FriendChat</div>
+      <div class="contacts">
+        <div class="contact active"><span>Alex</span><small>2m</small></div>
+        <div class="contact"><span>Design Team</span><small>1h</small></div>
+        <div class="contact"><span>Sam</span><small>3h</small></div>
+        <div class="contact"><span>Project Alpha</span><small>1d</small></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="header">
+        <div>
+          <strong>Alex</strong><br />
+          <small style="color: var(--muted);">Product discussion</small>
+        </div>
+        <span class="status">● Online</span>
+      </header>
+
+      <div class="messages" id="messages">
+        <div class="msg other">Hey! Could you share the latest mockup?</div>
+        <div class="msg self">Sure — sending it over now. Give me one minute.</div>
+        <div class="msg other">Perfect, thanks 🙌</div>
+      </div>
+
+      <form class="composer" id="composer">
+        <input id="messageInput" type="text" placeholder="Write a message…" autocomplete="off" required />
+        <button type="submit">Send</button>
+      </form>
+    </main>
+  </section>
+
+  <script>
+    const form = document.getElementById('composer');
+    const input = document.getElementById('messageInput');
+    const messages = document.getElementById('messages');
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const text = input.value.trim();
+      if (!text) return;
+
+      const bubble = document.createElement('div');
+      bubble.className = 'msg self';
+      bubble.textContent = text;
+      messages.appendChild(bubble);
+      messages.scrollTop = messages.scrollHeight;
+      input.value = '';
+    });
+  </script>
+</body>
+</html>
