@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FriendChat</title>
+  <title>FriendChat + Firebase</title>
   <style>
     :root {
       --bg: #0b1020;
@@ -35,10 +35,10 @@
     }
 
     .chat-app {
-      width: min(960px, 100%);
-      height: min(700px, 90vh);
+      width: min(980px, 100%);
+      height: min(760px, 92vh);
       display: grid;
-      grid-template-columns: 280px 1fr;
+      grid-template-columns: 320px 1fr;
       overflow: hidden;
       border-radius: 20px;
       background: var(--panel);
@@ -52,8 +52,9 @@
       padding: 18px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 14px;
       background: rgba(9, 14, 30, 0.6);
+      overflow: auto;
     }
 
     .brand {
@@ -61,7 +62,6 @@
       align-items: center;
       gap: 10px;
       font-weight: 700;
-      letter-spacing: 0.2px;
     }
 
     .dot {
@@ -72,30 +72,51 @@
       box-shadow: 0 0 16px rgba(108, 123, 255, 0.8);
     }
 
-    .contacts {
-      display: grid;
-      gap: 10px;
-      overflow: auto;
-      padding-right: 2px;
-    }
-
-    .contact {
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid transparent;
+    .panel {
+      padding: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
       border-radius: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      display: grid;
+      gap: 8px;
+    }
+
+    .panel h3 {
+      margin: 0 0 4px;
+      font-size: 0.95rem;
+    }
+
+    label {
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    input {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: rgba(108, 123, 255, 0.8);
+      box-shadow: 0 0 0 3px rgba(108, 123, 255, 0.2);
+    }
+
+    button {
+      border: 0;
+      border-radius: 10px;
       padding: 10px 12px;
-      transition: all 0.18s ease;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+      font-weight: 600;
+      color: white;
+      background: linear-gradient(135deg, var(--accent), #5b9dff);
+      cursor: pointer;
     }
 
-    .contact.active {
-      border-color: rgba(108, 123, 255, 0.5);
-      background: rgba(108, 123, 255, 0.12);
-    }
-
-    .contact small { color: var(--muted); }
+    .hint { font-size: 0.75rem; color: var(--muted); }
 
     .main {
       display: grid;
@@ -113,11 +134,7 @@
       background: rgba(13, 19, 37, 0.55);
     }
 
-    .status {
-      color: #87ffa8;
-      font-size: 0.9rem;
-      white-space: nowrap;
-    }
+    .status { color: #87ffa8; font-size: 0.9rem; }
 
     .messages {
       padding: 18px 20px;
@@ -128,25 +145,11 @@
     }
 
     .msg {
-      max-width: min(75%, 550px);
+      max-width: min(76%, 560px);
       padding: 10px 14px;
       border-radius: 14px;
       line-height: 1.4;
       font-size: 0.96rem;
-      animation: pop 140ms ease;
-    }
-
-    .meta {
-      display: block;
-      font-size: 0.74rem;
-      margin-top: 4px;
-      opacity: 0.7;
-    }
-
-    .msg.other {
-      justify-self: start;
-      background: var(--bubble-other);
-      border: 1px solid rgba(255, 255, 255, 0.08);
     }
 
     .msg.self {
@@ -155,43 +158,17 @@
       color: white;
     }
 
-    .composer {
-      border-top: 1px solid var(--panel-border);
-      display: flex;
-      gap: 10px;
-      padding: 14px;
-      background: rgba(13, 19, 37, 0.55);
+    .msg.other {
+      justify-self: start;
+      background: var(--bubble-other);
+      border: 1px solid rgba(255, 255, 255, 0.08);
     }
 
-    .composer input {
-      flex: 1;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      color: var(--text);
-      border-radius: 12px;
-      padding: 12px 14px;
-      outline: none;
-    }
-
-    .composer input:focus {
-      border-color: rgba(108, 123, 255, 0.8);
-      box-shadow: 0 0 0 3px rgba(108, 123, 255, 0.2);
-    }
-
-    .composer button {
-      border: 0;
-      border-radius: 12px;
-      padding: 12px 16px;
-      font-weight: 600;
-      color: white;
-      background: linear-gradient(135deg, var(--accent), #5b9dff);
-      cursor: pointer;
-      transition: transform 0.15s ease, filter 0.15s ease;
-    }
-
-    .composer button:hover {
-      transform: translateY(-1px);
-      filter: brightness(1.08);
+    .meta {
+      display: block;
+      font-size: 0.74rem;
+      margin-top: 4px;
+      opacity: 0.75;
     }
 
     .system {
@@ -203,134 +180,213 @@
       background: rgba(255, 255, 255, 0.05);
     }
 
-    @keyframes pop {
-      from { transform: translateY(4px); opacity: 0; }
-      to { transform: translateY(0); opacity: 1; }
+    .composer {
+      border-top: 1px solid var(--panel-border);
+      display: flex;
+      gap: 10px;
+      padding: 14px;
+      background: rgba(13, 19, 37, 0.55);
     }
 
-    @media (max-width: 860px) {
-      .chat-app {
-        grid-template-columns: 1fr;
-        height: min(780px, 94vh);
-      }
+    .composer button[disabled] { opacity: 0.5; cursor: not-allowed; }
 
-      .sidebar {
-        display: none;
-      }
+    @media (max-width: 900px) {
+      .chat-app { grid-template-columns: 1fr; height: min(900px, 95vh); }
     }
   </style>
 </head>
 <body>
-  <section class="chat-app" aria-label="FriendChat interface">
+  <section class="chat-app">
     <aside class="sidebar">
-      <div class="brand"><span class="dot"></span>FriendChat</div>
-      <div class="contacts">
-        <div class="contact active"><span id="youLabel">You</span><small id="presence">Connecting…</small></div>
-        <div class="contact"><span>Global Room</span><small>Live</small></div>
+      <div class="brand"><span class="dot"></span>FriendChat Firebase</div>
+
+      <div class="panel">
+        <h3>Profile</h3>
+        <label for="username">Display name</label>
+        <input id="username" placeholder="e.g. Alex" />
+
+        <label for="roomId">Room ID</label>
+        <input id="roomId" placeholder="e.g. global-room" value="global-room" />
+      </div>
+
+      <div class="panel">
+        <h3>Firebase config</h3>
+        <label for="apiKey">API Key</label>
+        <input id="apiKey" placeholder="AIza..." />
+        <label for="authDomain">Auth Domain</label>
+        <input id="authDomain" placeholder="your-app.firebaseapp.com" />
+        <label for="databaseURL">Database URL</label>
+        <input id="databaseURL" placeholder="https://your-app-default-rtdb.firebaseio.com" />
+        <label for="projectId">Project ID</label>
+        <input id="projectId" placeholder="your-project-id" />
+        <label for="appId">App ID</label>
+        <input id="appId" placeholder="1:123:web:abc" />
+
+        <button id="connectBtn">Connect to Firebase</button>
+        <div class="hint">Free tier works. Enable Realtime Database in test mode first.</div>
       </div>
     </aside>
 
     <main class="main">
       <header class="header">
         <div>
-          <strong>Global Room</strong><br />
-          <small style="color: var(--muted);">Real-time chat</small>
+          <strong id="roomTitle">Room: global-room</strong><br />
+          <small style="color: var(--muted);">Realtime Database chat</small>
         </div>
-        <span class="status" id="socketState">● Connecting...</span>
+        <span class="status" id="status">● Not connected</span>
       </header>
 
-      <div class="messages" id="messages"></div>
+      <div class="messages" id="messages">
+        <div class="system">Connect Firebase to start chatting</div>
+      </div>
 
       <form class="composer" id="composer">
         <input id="messageInput" type="text" placeholder="Write a message…" autocomplete="off" required />
-        <button type="submit">Send</button>
+        <button type="submit" id="sendBtn" disabled>Send</button>
       </form>
     </main>
   </section>
 
-  <script>
-    const form = document.getElementById('composer');
-    const input = document.getElementById('messageInput');
-    const messages = document.getElementById('messages');
-    const socketState = document.getElementById('socketState');
-    const presence = document.getElementById('presence');
-    const youLabel = document.getElementById('youLabel');
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+    import {
+      getDatabase,
+      ref,
+      push,
+      query,
+      orderByChild,
+      limitToLast,
+      onChildAdded,
+      onDisconnect,
+      set,
+      serverTimestamp
+    } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js';
 
-    const username = prompt('Choose a display name:')?.trim() || `Guest-${Math.floor(Math.random() * 900 + 100)}`;
-    youLabel.textContent = username;
+    const el = (id) => document.getElementById(id);
+    const messages = el('messages');
+    const status = el('status');
+    const roomTitle = el('roomTitle');
 
-    const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
-    const socket = new WebSocket(`${protocol}://${window.location.host}`);
+    const fields = ['username', 'roomId', 'apiKey', 'authDomain', 'databaseURL', 'projectId', 'appId'];
+    const STORAGE_KEY = 'friendchat-firebase-config';
 
-    function timeString(date = new Date()) {
-      return new Intl.DateTimeFormat([], { hour: '2-digit', minute: '2-digit' }).format(date);
+    let db = null;
+    let connectedRoom = null;
+    let messageListenerAttached = false;
+
+    function saveConfig() {
+      const data = Object.fromEntries(fields.map((id) => [id, el(id).value.trim()]));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      return data;
+    }
+
+    function loadConfig() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        for (const id of fields) {
+          if (saved[id]) el(id).value = saved[id];
+        }
+      } catch (_) {}
+    }
+
+    function now() {
+      return new Intl.DateTimeFormat([], { hour: '2-digit', minute: '2-digit' }).format(new Date());
     }
 
     function addSystem(text) {
-      const el = document.createElement('div');
-      el.className = 'system';
-      el.textContent = text;
-      messages.appendChild(el);
+      const node = document.createElement('div');
+      node.className = 'system';
+      node.textContent = text;
+      messages.appendChild(node);
       messages.scrollTop = messages.scrollHeight;
     }
 
-    function addMessage({ username: sender, text, timestamp, isSelf }) {
+    function addMessage(msg) {
+      const ownName = el('username').value.trim();
       const bubble = document.createElement('div');
-      bubble.className = `msg ${isSelf ? 'self' : 'other'}`;
-      bubble.textContent = text;
+      bubble.className = `msg ${msg.username === ownName ? 'self' : 'other'}`;
+      bubble.textContent = msg.text;
 
       const meta = document.createElement('span');
       meta.className = 'meta';
-      meta.textContent = `${isSelf ? 'You' : sender} • ${timestamp || timeString()}`;
+      meta.textContent = `${msg.username} • ${msg.time || now()}`;
       bubble.appendChild(meta);
 
       messages.appendChild(bubble);
       messages.scrollTop = messages.scrollHeight;
     }
 
-    socket.addEventListener('open', () => {
-      socketState.textContent = '● Connected';
-      presence.textContent = 'Online';
-      socket.send(JSON.stringify({ type: 'join', username }));
-      addSystem('Connected to room');
-    });
+    function validate(data) {
+      const required = ['username', 'roomId', 'apiKey', 'authDomain', 'databaseURL', 'projectId', 'appId'];
+      return required.every((k) => data[k]);
+    }
 
-    socket.addEventListener('close', () => {
-      socketState.textContent = '● Disconnected';
-      presence.textContent = 'Offline';
-      addSystem('Disconnected from server');
-    });
-
-    socket.addEventListener('message', (event) => {
-      const data = JSON.parse(event.data);
-
-      if (data.type === 'system') {
-        addSystem(data.text);
+    function connect() {
+      const data = saveConfig();
+      if (!validate(data)) {
+        addSystem('Please fill all profile and Firebase fields.');
         return;
       }
 
-      if (data.type === 'chat') {
-        addMessage({
-          username: data.username,
-          text: data.text,
-          timestamp: data.timestamp,
-          isSelf: data.clientId === socket.clientId
+      roomTitle.textContent = `Room: ${data.roomId}`;
+      messages.innerHTML = '';
+      addSystem('Connecting...');
+
+      const app = initializeApp({
+        apiKey: data.apiKey,
+        authDomain: data.authDomain,
+        databaseURL: data.databaseURL,
+        projectId: data.projectId,
+        appId: data.appId
+      });
+
+      db = getDatabase(app);
+      connectedRoom = data.roomId;
+      status.textContent = '● Connected';
+      el('sendBtn').disabled = false;
+
+      const presenceRef = ref(db, `presence/${connectedRoom}/${data.username}`);
+      set(presenceRef, { online: true, at: serverTimestamp() });
+      onDisconnect(presenceRef).remove();
+
+      if (!messageListenerAttached) {
+        const recent = query(ref(db, `rooms/${connectedRoom}/messages`), orderByChild('createdAt'), limitToLast(100));
+
+        onChildAdded(recent, (snapshot) => {
+          const msg = snapshot.val();
+          if (msg?.text && msg?.username) addMessage(msg);
         });
+
+        messageListenerAttached = true;
       }
 
-      if (data.type === 'welcome') {
-        socket.clientId = data.clientId;
-      }
-    });
+      addSystem(`Connected as ${data.username}`);
+    }
 
-    form.addEventListener('submit', (event) => {
+    el('connectBtn').addEventListener('click', connect);
+
+    el('composer').addEventListener('submit', async (event) => {
       event.preventDefault();
-      const text = input.value.trim();
-      if (!text || socket.readyState !== WebSocket.OPEN) return;
+      if (!db || !connectedRoom) {
+        addSystem('Connect to Firebase first.');
+        return;
+      }
 
-      socket.send(JSON.stringify({ type: 'chat', text }));
-      input.value = '';
+      const text = el('messageInput').value.trim();
+      const username = el('username').value.trim();
+      if (!text || !username) return;
+
+      await push(ref(db, `rooms/${connectedRoom}/messages`), {
+        username,
+        text,
+        time: now(),
+        createdAt: Date.now()
+      });
+
+      el('messageInput').value = '';
     });
+
+    loadConfig();
   </script>
 </body>
 </html>
